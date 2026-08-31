@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>冬キャンナビ</title>
+<style>
+body{
+  margin:0;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Yu Gothic",sans-serif;
+  background:#f3f0e8;
+  color:#183025;
+}
+header{
+  background:#205c42;
+  color:white;
+  padding:18px;
+}
+h1{margin:0;font-size:24px}
+main{padding:14px;max-width:800px;margin:auto}
+.box{
+  background:white;
+  border-radius:16px;
+  padding:16px;
+  margin-bottom:14px;
+  box-shadow:0 4px 16px #0001;
+}
+label{
+  display:block;
+  margin-top:12px;
+  font-size:14px;
+  font-weight:bold;
+}
+input,select{
+  box-sizing:border-box;
+  width:100%;
+  padding:12px;
+  margin-top:5px;
+  border:1px solid #ccd5cf;
+  border-radius:10px;
+  font-size:17px;
+}
+.check{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin-top:12px;
+}
+.check input{width:auto}
+button,.button{
+  border:0;
+  border-radius:10px;
+  padding:12px 15px;
+  font-weight:bold;
+  font-size:15px;
+  background:#256345;
+  color:white;
+  margin-top:10px;
+  text-decoration:none;
+  display:inline-block;
+}
+.secondary{
+  background:#e4eee7;
+  color:#205c42;
+}
+.status{
+  margin-top:10px;
+  padding:10px;
+  border-radius:10px;
+  display:none;
+}
+.card{
+  border:1px solid #d8ded9;
+  border-radius:14px;
+  padding:14px;
+  margin-top:12px;
+}
+.top{
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+}
+.name{font-size:18px;font-weight:bold}
+.score{font-size:26px;font-weight:bold;color:#205c42}
+.small{font-size:12px;color:#68726b;line-height:1.5}
+.chips{margin-top:8px}
+.chip{
+  display:inline-block;
+  background:#edf2ee;
+  border-radius:20px;
+  padding:5px 8px;
+  font-size:11px;
+  margin:2px;
+}
+.good{background:#e4f3e8;color:#176b37}
+.warn{background:#fff0d8;color:#855900}
+.metrics{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  margin-top:10px;
+}
+.metric{
+  background:#f5f7f5;
+  border-radius:10px;
+  padding:9px;
+}
+.metric b{display:block}
+.weather{
+  background:#eef4f7;
+  padding:10px;
+  border-radius:10px;
+  margin-top:10px;
+  font-size:13px;
+  line-height:1.6;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>🏕️ 冬キャンナビ</h1>
+<div>冬キャンプ候補を自分の条件で比較</div>
+</header>
+
+<main>
+
+<div class="box">
+<h2>今回の条件</h2>
+
+<label>キャンプ予定日</label>
+<input type="date" id="date">
+
+<label>モード</label>
+<select id="mode">
+<option value="winter">冬キャンプ</option>
+<option value="snow">雪中キャンプ</option>
+<option value="quiet">静かさ優先</option>
+</select>
+
+<label>理想の片道距離 km</label>
+<input type="number" id="ideal" value="100">
+
+<label>許容上限 km</label>
+<input type="number" id="maxdist" value="220">
+
+<label>ソロ1泊 上限料金</label>
+<input type="number" id="maxprice" value="5000">
+
+<label>出発地点 緯度</label>
+<input type="number" id="olat" value="35.5720" step="0.000001">
+
+<label>出発地点 経度</label>
+<input type="number" id="olon" value="139.7130" step="0.000001">
+
+<label class="check">
+<input type="checkbox" id="car" checked>
+車横付けを必須
+</label>
+
+<label class="check">
+<input type="checkbox" id="winter" checked>
+冬季営業を必須
+</label>
+
+<label class="check">
+<input type="checkbox" id="wash" checked>
+ウォシュレットを重視
+</label>
+
+<button id="routeAll">🚗 全候補の道路距離を更新</button>
+<button id="scoreBtn" class="secondary">再採点</button>
+
+<div id="status" class="status"></div>
+</div>
+
+<div class="box">
+<h2>おすすめ候補</h2>
+<div id="results"></div>
+</div>
+
+</main>
+
+<script>
+const camps=[
+{
+ name:"WOODSMAN CAMPGROUND",
+ area:"山梨県 道志村",
+ lat:35.505,
+ lon:139.043,
+ distance:105,
+ duration:0,
+ price:3500,
+ altitude:650,
+ forest:5,
+ quiet:4,
+ snow:3,
+ winter:true,
+ car:true,
+ wash:true,
+ url:"https://woodsman.jp/"
+},
+{
+ name:"山光荘オートキャンプ",
+ area:"山梨県 道志村",
+ lat:35.507,
+ lon:139.003,
+ distance:110,
+ duration:0,
+ price:3100,
+ altitude:720,
+ forest:4,
+ quiet:4,
+ snow:3,
+ winter:true,
+ car:true,
+ wash:false,
+ url:"https://www.sanko2400.com/"
+},
+{
+ name:"サンタヒルズ",
+ area:"栃木県 那珂川町",
+ lat:36.758,
+ lon:140.145,
+ distance:175,
+ duration:0,
+ price:3300,
+ altitude:180,
+ forest:5,
+ quiet:5,
+ snow:2,
+ winter:true,
+ car:true,
+ wash:true,
+ url:"https://santahills.co.jp/"
+},
+{
+ name:"十二の杜オートキャンプ場",
+ area:"群馬県 長野原町",
+ lat:36.505,
+ lon:138.594,
+ distance:205,
+ duration:0,
+ price:4500,
+ altitude:1000,
+ forest:4,
+ quiet:4,
+ snow:5,
+ winter:true,
+ car:true,
+ wash:true,
+ url:"https://camp12.jp/"
+}
+];
+
+const $=id=>document.getElementById(id);
+
+$("date").value=new Date().toISOString().slice(0,10);
+
+function showStatus(text,ok=true){
+ const el=$("status");
+ el.style.display="block";
+ el.style.background=ok?"#e4f3e8":"#f7e2e2";
+ el.style.color=ok?"#176b37":"#8b3030";
+ el.textContent=text;
+}
+
+function score(c){
+ let s=50;
+
+ const ideal=Number($("ideal").value);
+ const maxdist=Number($("maxdist").value);
+ const maxprice=Number($("maxprice").value);
+ const mode=$("mode").value;
+
+ s+=Math.max(-20,20-Math.abs(c.distance-ideal)*0.2);
+
+ if(c.distance>maxdist)s-=35;
+ if(c.price<=maxprice)s+=15;
+ else s-=30;
+
+ s+=(c.forest-3)*8;
+ s+=(c.quiet-3)*8;
+ s+=(c.snow-3)*5;
+
+ if($("car").checked){
+   if(c.car)s+=10;
+   else s-=60;
+ }
+
+ if($("winter").checked){
+   if(c.winter)s+=12;
+   else s-=60;
+ }
+
+ if($("wash").checked){
+   if(c.wash)s+=8;
+   else s-=15;
+ }
+
+ if(mode==="snow"){
+   s+=(c.snow-3)*10;
+   if(c.altitude>900)s+=10;
+ }
+
+ if(mode==="quiet"){
+   s+=(c.quiet-3)*10;
+ }
+
+ return Math.max(0,Math.min(100,Math.round(s)));
+}
+
+function timeText(min){
+ if(!min)return "未取得";
+ const h=Math.floor(min/60);
+ const m=min%60;
+ return h?`${h}時間${m}分`:`${m}分`;
+}
+
+function mapUrl(c){
+ return "https://www.google.com/maps/search/?api=1&query="
+ +encodeURIComponent(c.name);
+}
+
+function routeUrl(c){
+ return "https://www.google.com/maps/dir/?api=1&destination="
+ +encodeURIComponent(c.name);
+}
+
+function render(){
+ const rows=camps
+   .map(c=>({...c,score:score(c)}))
+   .sort((a,b)=>b.score-a.score);
+
+ $("results").innerHTML=rows.map((c,i)=>`
+ <div class="card">
+   <div class="top">
+     <div>
+       <div class="name">${i+1}位 ${c.name}</div>
+       <div class="small">${c.area}</div>
+     </div>
+     <div class="score">${c.score}点</div>
+   </div>
+
+   <div class="chips">
+     <span class="chip good">林間 ${c.forest}/5</span>
+     <span class="chip good">静かさ ${c.quiet}/5</span>
+     <span class="chip ${c.snow>=4?"good":"warn"}">雪 ${c.snow}/5</span>
+     <span class="chip good">車横付け</span>
+     <span class="chip ${c.wash?"good":"warn"}">
+       ${c.wash?"ウォシュレット":"要確認"}
+     </span>
+   </div>
+
+   <div class="metrics">
+     <div class="metric">
+       <b>${c.distance} km</b>
+       <span class="small">片道距離</span>
+     </div>
+     <div class="metric">
+       <b>${timeText(c.duration)}</b>
+       <span class="small">所要時間</span>
+     </div>
+     <div class="metric">
+       <b>¥${c.price.toLocaleString()}</b>
+       <span class="small">ソロ1泊目安</span>
+     </div>
+     <div class="metric">
+       <b>${c.altitude} m</b>
+       <span class="small">標高</span>
+     </div>
+   </div>
+
+   <button onclick="weather(${c.lat},${c.lon},'w${i}')">☁ 天気</button>
+
+   <a class="button secondary"
+      target="_blank"
+      href="${mapUrl(c)}">地図</a>
+
+   <a class="button secondary"
+      target="_blank"
+      href="${routeUrl(c)}">経路</a>
+
+   <a class="button secondary"
+      target="_blank"
+      href="${c.url}">公式</a>
+
+   <div id="w${i}"></div>
+ </div>
+ `).join("");
+}
+
+async function getRoute(c){
+ const olat=Number($("olat").value);
+ const olon=Number($("olon").value);
+
+ const url=
+ `https://router.project-osrm.org/route/v1/driving/`+
+ `${olon},${olat};${c.lon},${c.lat}`+
+ `?overview=false`;
+
+ const r=await fetch(url);
+
+ if(!r.ok)throw new Error();
+
+ const j=await r.json();
+
+ if(!j.routes || !j.routes.length)throw new Error();
+
+ c.distance=Math.round(j.routes[0].distance/1000);
+ c.duration=Math.round(j.routes[0].duration/60);
+}
+
+$("routeAll").onclick=async()=>{
+ const btn=$("routeAll");
+
+ btn.disabled=true;
+
+ let ok=0;
+
+ for(let i=0;i<camps.length;i++){
+   btn.textContent=`取得中 ${i+1}/${camps.length}`;
+
+   try{
+     await getRoute(camps[i]);
+     ok++;
+   }catch(e){}
+ }
+
+ btn.disabled=false;
+ btn.textContent="🚗 全候補の道路距離を更新";
+
+ if(ok){
+   showStatus(`${ok}件の道路距離と所要時間を更新しました`);
+ }else{
+   showStatus("道路距離を取得できませんでした",false);
+ }
+
+ render();
+};
+
+$("scoreBtn").onclick=render;
+$("mode").onchange=render;
+
+async function weather(lat,lon,id){
+ const box=$(id);
+
+ box.innerHTML='<div class="weather">天気を取得しています…</div>';
+
+ try{
+   const url=
+   `https://api.open-meteo.com/v1/forecast?`+
+   `latitude=${lat}&longitude=${lon}`+
+   `&daily=temperature_2m_max,temperature_2m_min,`+
+   `snowfall_sum,precipitation_probability_max`+
+   `&timezone=Asia%2FTokyo&forecast_days=7`;
+
+   const r=await fetch(url);
+   const j=await r.json();
+
+   let text="";
+
+   for(let i=0;i<4;i++){
+     text+=
+     `<b>${j.daily.time[i].slice(5)}</b>　`+
+     `${Math.round(j.daily.temperature_2m_min[i])}〜`+
+     `${Math.round(j.daily.temperature_2m_max[i])}℃　`+
+     `雪 ${j.daily.snowfall_sum[i]}cm　`+
+     `降水 ${j.daily.precipitation_probability_max[i]}%<br>`;
+   }
+
+   box.innerHTML=`<div class="weather">${text}</div>`;
+
+ }catch(e){
+   box.innerHTML=
+   '<div class="weather">天気を取得できませんでした。</div>';
+ }
+}
+
+render();
+</script>
+
+</body>
+</html>
